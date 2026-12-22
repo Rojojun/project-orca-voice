@@ -1,0 +1,3 @@
+# 가상 환경 안의 pip. 파이썬에 든 pip 가운데 25.2는 mlx-audio의 조건을 읽다 멈춘다(2026-12-23 확인).
+pip==26.3.1 \
+    --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb

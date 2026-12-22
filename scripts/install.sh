@@ -113,7 +113,7 @@ if have_whisper; then have "받아쓰기 서버"; else get "whisper.cpp 소스(�
 if [[ -z "$VOICE" ]]; then
   echo "안 함 목소리 모델. 시스템 음성(유나)으로 말합니다"
 else
-  if have_venv; then have "목소리의 파이썬 환경"; else get "mlx-audio $MLX_AUDIO와 파이썬 패키지 60개" 170003121 "pypi.org (scripts/voice-requirements.txt)"; fi
+  if have_venv; then have "목소리의 파이썬 환경"; else get "mlx-audio ${MLX_AUDIO}과 파이썬 패키지 60개" 170003121 "pypi.org (scripts/voice-requirements.txt)"; fi
   left=0; for n in $(missing_model); do (( left += n )); done
   if (( left == 0 )); then have "목소리 모델"
   elif [[ -n "$FROM_VOICE" ]]; then echo "복사  목소리 모델 ← $FROM_VOICE"
@@ -158,8 +158,10 @@ if [[ -n "$VOICE" ]]; then
     NEW_VOICE=1
     mkdir -p "$LAB"
     [[ -x "$LAB/venv/bin/python" ]] || "$PYTHON" -m venv "$LAB/venv"
-    "$LAB/venv/bin/python" -I -m pip install --disable-pip-version-check --no-input --progress-bar off --quiet \
-      --only-binary :all: --require-hashes -r "$ROOT/scripts/voice-requirements.txt"
+    for list in voice-pip voice-requirements; do
+      "$LAB/venv/bin/python" -I -m pip install --disable-pip-version-check --no-input --progress-bar off --quiet \
+        --only-binary :all: --require-hashes -r "$ROOT/scripts/$list.txt"
+    done
     # 모델을 올리지 않고, 데몬의 qwen_worker.py가 부르는 것이 있는지만 본다.
     "$LAB/venv/bin/python" -I -c 'import mlx.core, numpy; from mlx_audio.tts.utils import load_model; from mlx_audio.utils import load_audio'
     have_venv || { echo "파이썬 환경을 만들지 못했습니다: $LAB/venv" >&2; exit 1; }

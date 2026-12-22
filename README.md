@@ -4,30 +4,48 @@ Orca 옆에서 도는 음성 비서다. 단축키를 톡 누르고 말하면 이
 
 처음 써 보는 것이라면 [docs/user-check.md](docs/user-check.md)를 먼저 본다. 10분이면 된다.
 
+> **주의: 워커의 안전 점검은 끝나지 않았다(2026-12-23).** 잭슨이 띄우는 워커는 샌드박스 안에서 돈다. 두 번의 채점에서 빠져나가는 길이 나와 모두 불합격이었고, 그 길들을 막은 지금의 코드는 자체 시험만 통과했을 뿐 다시 채점하지 못했다. 중요한 저장소는 맡기지 말고, 워커가 고친 폴더에서는 `git status`를 포함한 git 명령을 치기 전에 바뀐 것을 먼저 살핀다. 자세한 것은 [reviews/060-r3.md](reviews/060-r3.md)와 [docs/progress/stage6.md](docs/progress/stage6.md)에 있다.
+
 ## 필요한 것
 
-| 무엇 | 확인하는 법 | 없으면 |
-|---|---|---|
-| Apple 칩 맥, macOS 26 이상 | | 쓸 수 없다 |
-| Node 26 이상 | `/opt/homebrew/bin/node --version` | 데몬이 켜지지 않는다. 다른 자리에 있으면 `config.json`의 `bins.node`에 적는다 |
-| Claude Code에 로그인 | `~/.local/bin/claude`를 한 번 실행해 본다 | 데몬이 켜지지 않는다. 다른 자리에 있으면 `bins.claude`에 적는다 |
-| Swift(Xcode 명령줄 도구), cmake | `swift --version`, `cmake --version` | 처음 빌드할 때만 쓴다 |
-| Orca | `/Applications/Orca.app` | 대화는 되고 Orca의 일만 못 한다 |
-| 목소리 모델(Qwen3-TTS) | `scripts/start-jackson.sh --check` | 시스템 음성(유나)으로 말한다. 맞장구와 진행음은 나오지 않는다 |
-
-목소리 모델은 자동으로 설치하지 않는다. 이 맥에는 이미 `~/Library/Application Support/orca-voice/dev/voice-lab/`(파이썬 3.12, `mlx-audio` 0.6.13, 모델)과 `dev/voices/`(목소리 목록과 기준 음성)에 있다. 다른 맥에서는 두 폴더를 옮기거나, 모델을 [docs/voice-design.md](docs/voice-design.md)의 표에 있는 곳에서 받아야 한다. 다른 맥에서 해 보지는 않았다.
+| 무엇 | 없으면 |
+|---|---|
+| Apple 칩 맥, macOS 26 이상 | 쓸 수 없다 |
+| Node 26 이상 | `brew install node` |
+| Claude Code, 로그인까지 | [code.claude.com](https://code.claude.com)에서 설치하고 `claude`를 한 번 실행한다 |
+| Swift와 macOS 26 이상의 SDK | `xcode-select --install` |
+| cmake | `brew install cmake`. 받아쓰기 서버를 처음 빌드할 때만 쓴다 |
+| Python 3.12(arm64) | `brew install python@3.12`. 목소리 모델에만 쓴다. `--no-voice`면 없어도 된다 |
+| Orca | 대화는 되고 Orca의 일만 못 한다 |
+| 디스크 8GB | |
 
 ## 설치
 
-이 맥에는 이미 만들어져 있다. 처음부터 하거나 코드를 고친 뒤에는 이 폴더에서 차례로 실행한다.
+받은 폴더에서 하나만 실행한다.
 
 ```sh
-(cd daemon && npm ci --omit=optional)   # 데몬의 의존성. daemon/node_modules가 있으면 건너뛴다
-scripts/setup.sh                        # 받아쓰기 모델(약 0.6GB)을 받고 whisper를 빌드한다
-scripts/make-jackson.sh                 # 고정 사본을 만들고 빌드한다. 켜지는 않는다. 1~2분
+scripts/install.sh --check   # 준비물과 받을 것만 본다. 아무것도 바꾸지 않는다
+scripts/install.sh           # 받을 양과 곳을 알리고, y라고 답하면 설치한다
 ```
 
-`make-jackson.sh`는 앱과 데몬을 `~/Library/Application Support/orca-voice/dev/jackson/`에 복사한다. 그래서 이 폴더의 코드를 고쳐도 쓰는 앱은 바뀌지 않는다. 다시 실행하면 앞 사본의 소스는 `old/`로 옮기고, 설정과 기록은 그대로 둔다.
+준비물 확인, 데몬의 의존성, 받아쓰기, 목소리, 앱 빌드를 차례로 한다. 앱을 켜지는 않는다.
+
+| 받는 것 | 크기 | 받는 곳 | 두는 곳 |
+|---|---|---|---|
+| 데몬의 의존성 | 약 25MB | registry.npmjs.org | `daemon/node_modules` |
+| 받아쓰기 모델(Whisper large-v3-turbo q5) | 574MB | huggingface.co/ggerganov/whisper.cpp | `vendor/models` |
+| whisper.cpp 1.9.6 소스 | 약 10MB | github.com/ggml-org/whisper.cpp | `vendor/whisper.cpp`(여기서 빌드) |
+| mlx-audio 0.6.13과 파이썬 패키지 | 약 170MB | pypi.org | `…/dev/voice-lab/venv` |
+| 목소리 모델(Qwen3-TTS 0.6B Base 8비트) | 1,991MB | huggingface.co/mlx-community | `…/dev/voice-lab/models` |
+
+`…`는 `~/Library/Application Support/orca-voice`다. 앱은 `…/dev/jackson`에 만든다. 전역에는 아무것도 설치하지 않는다. 모델, whisper.cpp, 파이썬 패키지는 SHA-256이 맞을 때만 쓴다.
+
+- **목소리 없이**: `scripts/install.sh --no-voice`. 목소리의 2.2GB를 받지 않고 시스템 음성(유나)으로 말한다. 나중에 `scripts/install.sh`를 다시 실행하면 목소리를 더하고 잭슨으로 바꾼다.
+- **다시 실행해도 된다.** 있는 것은 건너뛰고, 끊긴 목소리 모델은 이어 받고, 설정과 기록은 그대로 둔다. 소스가 바뀌었으면 앱을 다시 만든다. 그때는 앱을 먼저 종료한다.
+- **이미 받은 모델이 있으면** `--voice-model <폴더>`, `--stt-model <파일>`로 가리킨다. 복사해 쓴다.
+- **터미널이 아닌 곳에서는** `--yes`를 붙인다.
+
+앱은 이 폴더와 따로 있는 사본이라, 코드를 고쳐도 쓰는 앱은 바뀌지 않는다. 고친 것을 쓰려면 `scripts/make-jackson.sh`를 실행한다. 앞 사본의 소스는 `…/dev/jackson/old/`로 옮긴다.
 
 ## 켜기와 끄기
 
@@ -86,9 +104,25 @@ scripts/start-jackson.sh --check   # 켜지 않고 준비물만 검사
 scripts/start-jackson.sh --back    # 이 앱을 끝내고 옛 앱(dev/mvp-trial)을 켠다
 ```
 
+옛 앱은 개발하던 맥에만 있다. 새로 설치한 맥에서는 `--back`이 "옛 앱의 사본이 없습니다"라며 아무것도 하지 않는다.
+
 - "Orca와 함께 켜고 끄기"도 끈다. 시스템 설정 > 일반 > 로그인 항목에 OrcaVoice가 남아 있으면 거기서 끈다. 메뉴에서 먼저 끄면 남지 않는다.
 - 옛 앱의 설정과 기록은 새 앱이 쓰지 않으므로 그대로다. 두 앱의 대화는 서로 이어지지 않는다.
-- 완전히 지우려면 메뉴에서 "Orca와 함께 켜고 끄기"를 끄고 앱을 종료한 뒤 `dev/jackson` 폴더를 휴지통에 넣는다. 다른 폴더(`dev/voice-lab`, `dev/voices`, `dev/vendor`)는 함께 쓰는 것이라 남긴다.
+- 완전히 지우려면 메뉴에서 "Orca와 함께 켜고 끄기"를 끄고 앱을 종료한 뒤 `dev/jackson` 폴더를 휴지통에 넣는다. 다른 폴더(`dev/voice-lab`, `dev/voices`, `dev/vendor`)는 함께 쓰는 것이라 남긴다. 새로 설치한 맥에서 모두 지우려면 `~/Library/Application Support/orca-voice`를 통째로 버린다.
+
+## 사용 조건
+
+받는 것과 저장소에 든 소리의 라이선스다. 2026-12-23에 출처의 표기를 확인했다.
+
+| 무엇 | 라이선스 | 출처 |
+|---|---|---|
+| 받아쓰기 모델: Whisper large-v3-turbo와 그 ggml 변환본 | MIT | [원본 카드](https://huggingface.co/openai/whisper-large-v3-turbo), [변환본 카드](https://huggingface.co/ggerganov/whisper.cpp) |
+| whisper.cpp | MIT | [LICENSE](https://github.com/ggml-org/whisper.cpp/blob/v1.9.6/LICENSE) |
+| 목소리 모델: Qwen3-TTS 0.6B Base와 8비트 변환본 | Apache-2.0 | [원본 카드](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base), [변환본 카드](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-8bit) |
+| mlx-audio, MLX | MIT | [mlx-audio](https://github.com/Blaizzy/mlx-audio/blob/main/LICENSE), [MLX](https://github.com/ml-explore/mlx/blob/main/LICENSE) |
+| Claude Agent SDK, Claude Code | Anthropic의 약관 | [패키지](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) |
+
+`assets/`의 기준 음성과 저장한 말은 모두 Qwen3-TTS로 합성한 것이고 녹음한 사람은 없다. 잭슨과 네 목소리는 글로 설명해 만들었고([docs/voice-design.md](docs/voice-design.md)), Sohee는 Qwen3-TTS에 들어 있는 목소리로 합성했다. Sohee의 바탕이 된 사람이 있는지는 확인하지 못했다. 이 저장소의 코드에는 라이선스를 정하지 않았다.
 
 ## 개발
 
@@ -101,3 +135,7 @@ cd .. && scripts/build-test-app.sh && scripts/build-test-app.sh selftest   # 앱
 ```
 
 앱까지 띄우는 시험은 `daemon/testkit/app-e2e.ts`(가짜 부품), 처음부터 끝까지는 `daemon/testkit/whole-real.ts`(진짜 부품, 음량 0)다. 요구사항은 [SoT.md](SoT.md), 설계는 [proposals/001-design.md](proposals/001-design.md), 단계마다의 기록은 `docs/progress/`에 있다.
+
+- `test/stt-real.test.ts`와 앱의 Apple 인식기를 쓰는 시험은 `scripts/build-app.sh`로 만든 앱이 있어야 한다.
+- 합성한 녹음(`spikes/`)은 저장소에 없다. 그것을 읽는 시험 하나(`approval.test.ts`의 "말 중간에서 자르면")는 새로 받은 폴더에서 건너뛴다.
+- `scripts/speak.sh`, `voice.sh`, `ack-hook.sh`, `try-*.sh`, `voice-ab.sh`, `endpoint-eval.sh`는 개발하던 맥의 파일을 쓴다. 새로 받은 맥에서는 쓸 수 없고, 잭슨에도 필요하지 않다. `ack-hook.sh`가 소리를 낼 터미널의 번호는 `~/Library/Application Support/orca-voice/dev/speak/ack/terminal`에 적는다.

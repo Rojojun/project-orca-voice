@@ -57,7 +57,7 @@ codesign --force --sign - --identifier "$ID" -r="designated => identifier \"$ID\
 verify "$APP"  # 여기서 실패하면 설치본은 바뀌지 않는다.
 
 if [[ "${1:-}" == "--stage-only" ]]; then
-  echo "설치하지 않았습니다: $APP"
+  echo "여기에 만들었습니다(기본 자리의 앱은 그대로): $APP"
   exit 0
 fi
 
