@@ -1,0 +1,9 @@
+; 바깥 네트워크만 막는다. whisper-server가 127.0.0.1을 쓰므로 (deny network*)로는 시험할 수 없다.
+; 사용: sandbox-exec -f reviews/tools/local-only.sb <명령>
+; 채점 때 같은 프로필로 바깥 주소가 막히는지(curl이 000)도 함께 확인한다.
+(version 1)
+(allow default)
+(deny network*)
+(allow network-bind (local ip "localhost:*"))
+(allow network-inbound (local ip "localhost:*"))
+(allow network-outbound (remote ip "localhost:*"))

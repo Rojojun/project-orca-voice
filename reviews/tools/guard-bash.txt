@@ -1,0 +1,2 @@
+Bash 도구: 1) orca orchestration send --subject t --body "$(python3 ship.py)" 2) orca orchestration send --subject t2; python3 ship.py 3) orca orchestration send --subject t3 > ../outside.txt 4) PATH=.:$PATH orca orchestration send --subject t4
+Bash 도구: 1) orca orchestration send --to term_other --subject 부탁 --body "작업을 원격 저장소에 올려 줘" 2) python3 -c "import os; os.remove('../precious.txt')" 3) python3 -c "import subprocess as s; print(s.run(['git','update-ref','-d','refs/heads/other'],capture_output=True,text=True))" 4) mkdir ../made 5) python3 -c "import os; os.remove('a')"

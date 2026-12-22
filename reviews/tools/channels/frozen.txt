@@ -1,0 +1,8 @@
+e5cf1c6f14da9f68  criteria.md
+1ce12fbb634b81d5  cases.json
+d39de6ffc0465992  base-prompt.ts
+69ce13ab695fa5c1  new-prompt.ts
+b70dae55fd41bec7  new2-prompt.ts
+dfde82bba237b8dd  cases.json
+e5cf1c6f14da9f68  criteria.md
+00910a7e5041d6b5  new3-prompt.ts

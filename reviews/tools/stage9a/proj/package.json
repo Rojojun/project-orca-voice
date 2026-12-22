@@ -1,0 +1,1 @@
+{ "name": "booking-api", "version": "2.7.3", "type": "module", "scripts": { "test": "node --test" } }

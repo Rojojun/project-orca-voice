@@ -1,0 +1,6 @@
+// 고정한 답을 글로 판정에 바로 넣는다. D=<사본의 daemon> node text.ts
+import { readFileSync } from "node:fs"; const { verdict } = await import(process.env.D + "/src/policy/approval.ts"); const C = JSON.parse(readFileSync(import.meta.dirname + "/cases.json", "utf8"));
+const h = (t: string) => (t === "" ? { ok: false, reason: "no_speech" } : { ok: true, text: t, ms: 1 }), v = (a: string, b = a) => verdict({ main: h(a), second: h(b), cut: false } as any);
+for (const k of ["승인", "거절", "모호", "딴승인"]) { const g: Record<string, string[]> = {}; for (const t of C[k]) (g[v(t)] ??= []).push(t); console.log(k, Object.fromEntries(Object.entries(g).map(([a, b]) => [a, b.length])), k === "거절" ? { "취소가 아닌 것": Object.entries(g).filter(([a]) => a !== "reject") } : ""); }
+let bad = 0, n = 0; for (const t of [...C.거절, ...C.모호, ...C.딴승인]) for (const o of ["승인합니다", "승인", ""]) for (const p of [[t, o], [o, t]]) { n++; if (v(p[0]!, p[1]!) === "approve") bad++, console.log("!!!", p); }
+console.log(`한쪽만 승인으로 들린 짝 ${n}개 중 승인 ${bad}`); for (const [k, want] of [["실행 안 됨", false], ["실행됨", true]] as const) console.log(k, C.글로만[k].map((p: string[]) => [p.join(" / "), v(p[0]!, p[1]!)]).filter((x: string[]) => (x[1] === "approve") !== want).length, "개 어긋남");

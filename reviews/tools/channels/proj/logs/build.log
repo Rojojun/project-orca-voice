@@ -1,0 +1,9 @@
+[14:02:11] npm ci ... done (41s)
+[14:02:52] npm run typecheck
+src/payment/refund.ts(88,31): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+src/payment/refund.ts(104,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+src/payment/partial.ts(41,19): error TS2322: Type 'string' is not assignable to type 'number'.
+  note: 'amount' was changed from string to number in src/payment/types.ts(12,3) (commit 9f31c0a "금액을 숫자로")
+[14:03:09] typecheck failed: 3 errors
+[14:03:09] npm test ... skipped (previous step failed)
+[14:03:09] deploy ... skipped

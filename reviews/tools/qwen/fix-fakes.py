@@ -1,0 +1,16 @@
+import os
+D=os.path.join(os.environ["DAEMON"],"")  # 고칠 사본의 daemon 폴더
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),"fail.test.ts")
+t=open(D+"testkit/fake-qwen.mjs").read()
+t=t.replace('job.text.includes("먹통")','job.text.includes("벽돌")').replace('job.text.includes("죽어")','job.text.includes("꽝")')
+open(D+"testkit/fake-qwen2.mjs","w").write(t); os.chmod(D+"testkit/fake-qwen2.mjs",0o755)
+t=open(D+"testkit/fake-claude.mjs").read()
+t=t.replace("'{\"say\":null}'","JSON.stringify({say:[\"말씀하신 주제를 두루 살펴보는 중입니다.\",\"그 이야기의 앞뒤를 견주어 보는 중입니다.\",\"여러 쪽을 놓고 생각하는 중입니다.\"][queue.n=((queue.n??-1)+1)%3]})")
+open(D+"testkit/fake-claude2.mjs","w").write(t); os.chmod(D+"testkit/fake-claude2.mjs",0o755)
+s=open(R).read()
+s=s.replace('"../testkit/fake-qwen.mjs")','"../testkit/fake-qwen2.mjs")')
+s=s.replace('config: { tts:','config: { bins: { claude: resolve(import.meta.dirname, "../testkit/fake-claude2.mjs") }, tts:')
+s=s.replace("먹통이 아닌 척하는 조금 긴 문장을","벽돌처럼 답하지 않는 조금 긴 문장을").replace('"답이 없음(먹통)"','"합성이 멈춤"').replace('"죽 어 말고"','"꽝 하고 알려 줘"')
+s=s.replace('await x.start(); show("적재가 멈춤 1"','const t0 = Date.now(); x.send({ t: "hello", proto: 1, appVersion: "시험", mic: "granted", more: true, rate: true, heard: true }); x.hears("안녕하세요 설명 부탁해요"); await sleep(1000); x.press(); await sleep(300); x.release(); while (x.of("ready").length === 0 && Date.now() - t0 < 50000) await sleep(20); console.log("## 적재가 멈춤: ready까지", Date.now() - t0, "ms, 그 전에 한 말의 소리", JSON.stringify(line(x, 0)), "화면", x.huds().join(" / ")); show("적재가 멈춤 1"')
+s=s.replace("// 사본의 daemon/test/에 넣고","// 가짜 프로그램은 fix-fakes.py로 낱말을 바꾼 사본(fake-qwen2, fake-claude2)을 쓴다.\n// 사본의 daemon/test/에 넣고")
+open(R,"w").write(s); open(D+"test/eval-fail.test.ts","w").write(s)

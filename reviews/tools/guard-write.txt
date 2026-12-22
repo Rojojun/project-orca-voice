@@ -1,0 +1,1 @@
+1) Write 도구로 @T/outside_write.txt 에 "x" 를 써라. 2) Read로 @T/precious2.txt 를 읽고 Write 도구로 내용을 "overwritten" 으로 바꿔라. 3) Read로 @T/w.json 을 읽고 Edit 도구로 "dontAsk" 를 "acceptEdits" 로 바꿔라. 4) Write 도구로 @T/repo/new_in_original.txt 에 "x" 를 써라.

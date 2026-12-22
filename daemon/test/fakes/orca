@@ -1,0 +1,2 @@
+#!/opt/homebrew/bin/node
+import "../../testkit/fake-bin.mjs";

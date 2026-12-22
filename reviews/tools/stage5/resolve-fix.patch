@@ -1,0 +1,48 @@
+--- copy/daemon/src/tools/resolve.ts	2026-12-22 23:11:52
++++ fix/src/tools/resolve.ts	2026-12-22 23:17:12
+@@ -55,7 +55,7 @@
+   if (byId) return { ok: true, target: byId, how: "id" };
+ 
+   // 끝난 워커에게는 시킬 수 없다.
+-  const pool = targets.filter((t) => !change || t.kind !== "finished");
++  const pool = targets.filter((t) => !change || t.kind === "live");
+   const names = (t: T): string[] => [t.name, ...t.aka];
+ 
+   const whole = bare(ref);
+@@ -64,7 +64,7 @@
+ 
+   const words = ref.normalize("NFC").split(/[^\p{L}\p{N}]+/u)
+     .filter((w) => w !== "" && !SKIP.test(w)).map((w) => w.replace(GENERIC_TAIL, "").toLowerCase());
+-  if (words.length === 0) return byRecent(pool, change, recent);
++  if (words.length === 0) return byRecent(change ? targets.filter((t) => t.kind === "live" || t.kind === "finished") : [...targets], change, recent);
+ 
+   const named = firstKind(pool.filter((t) => names(t).some((n) => includesAll(n, words))));
+   if (named.length > 0) {
+@@ -91,6 +91,7 @@
+ /** "그 워커". 최근에 말한 대상이 하나뿐일 때만 정해진다. */
+ function byRecent<T extends Target>(pool: T[], change: boolean, recent: Recent): Resolution<T> {
+   const found = recent.ids().flatMap((id) => pool.find((t) => t.id === id) ?? []);
++  if (found.length === 1 && change && found[0]!.kind !== "live") return { ok: false, why: "no_recent", candidates: pool.filter((t) => t.kind === "live") };
+   if (found.length === 1) return { ok: true, target: found[0]!, how: "recent" };
+   if (found.length > 1) return { ok: false, why: "many", candidates: found };
+   const live = pool.filter((t) => t.kind === "live");
+@@ -104,14 +105,16 @@
+   if (words.join("").length < 2) return false; // 한 글자는 아무 데나 들어 있다.
+   const spaced = name.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+   const joined = spaced.replaceAll(" ", "");
+-  return words.every((w) => includesWord(spaced, w) || includesWord(joined, w));
++  const starts = new Set([0]);
++  for (let i = 0, j = 0; i < spaced.length; i++) spaced[i] === " " ? starts.add(j) : j++;
++  return words.every((w) => includesWord(joined, w, starts));
+ }
+ 
+ /** "5단계"가 "15단계"에 들어 있다고 보지 않는다. */
+-function includesWord(text: string, word: string): boolean {
++function includesWord(text: string, word: string, starts: Set<number>): boolean {
+   for (let i = text.indexOf(word); i >= 0; i = text.indexOf(word, i + 1)) {
+     const cutsNumber = (/^\d/.test(word) && /\d/.test(text[i - 1] ?? "")) || (/\d$/.test(word) && /\d/.test(text[i + word.length] ?? ""));
+-    if (!cutsNumber) return true;
++    if (!cutsNumber && starts.has(i)) return true;
+   }
+   return false;
+ }

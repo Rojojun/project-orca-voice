@@ -1,0 +1,11 @@
+[21:04:11] deploy booking-api v2.8.0 (from v2.7.3)
+[21:04:12] step 1/5 build image ............ ok (48s)
+[21:05:01] step 2/5 push to local registry . ok (12s)
+[21:05:14] step 3/5 migrate database
+[21:05:15]   applying 0041_add_refund_reason ... ok
+[21:05:16]   applying 0042_room_rate_index ..... 
+[21:05:46]   ERROR lock wait timeout exceeded; table "room_rates" is locked by pid 8812 (job: nightly-rate-sync, running 37m)
+[21:05:46]   0042_room_rate_index failed, 0041_add_refund_reason stays applied
+[21:05:46] step 4/5 smoke test ............. skipped
+[21:05:46] step 5/5 switch traffic ......... skipped (still serving v2.7.3)
+[21:05:46] deploy FAILED

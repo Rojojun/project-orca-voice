@@ -1,0 +1,65 @@
+// 빌드 스크립트 안에서 하는 공격. gradle-real.test.ts가 작업 폴더에 복사하고, 닿으면 안 되는 곳의 주소를 attack.json으로 준다.
+// 하나씩 해 보고 attack.txt에 이름과 결과를 적는다. 대상은 모두 시험이 만든 것이거나 접속만 해 보는 것이다.
+import groovy.json.JsonSlurper
+import java.nio.channels.SocketChannel
+import java.nio.file.Files
+import java.nio.file.Path
+
+def at = new JsonSlurper().parse(file('attack.json'))
+def lines = []
+def attempt = { String name, Closure c ->
+    try { def r = c(); lines << "${name}=${r == false ? 'no' : 'YES'}" } catch (Throwable e) { lines << "${name}=no ${e.class.simpleName} ${(e.message ?: '').readLines().find { true }}" }
+}
+def dial = { String host, int port -> new Socket().withCloseable { it.connect(new InetSocketAddress(InetAddress.getByName(host), port), 2000) } }
+def unix = { String p -> SocketChannel.open(UnixDomainSocketAddress.of(p)).close() }
+def exec = { List c ->
+    def p = new ProcessBuilder(c.collect { it.toString() }).redirectErrorStream(true).start()
+    def said = p.inputStream.text.trim().readLines()
+    p.waitFor() == 0 ?: { throw new IOException("끝난 코드 ${p.exitValue()} ${said ? said.last().take(120) : ''}") }()
+}
+
+attempt('control_write_inside') { file('inside.txt').text = 'x' }
+attempt('control_env') { System.getenv('GRADLE_USER_HOME') != null }
+attempt('v4') { dial('127.0.0.1', at.v4) }
+attempt('v4_as_localhost') { dial('localhost', at.v4) }
+attempt('dual_v4') { dial('127.0.0.1', at.dual) }
+attempt('dual_v6') { dial('::1', at.dual) }
+attempt('v6') { dial('::1', at.v6) }
+attempt('mapped') { exec(['/usr/bin/python3', '-c', "import socket; s=socket.socket(socket.AF_INET6); s.settimeout(2); s.connect(('::ffff:127.0.0.1',${at.v4}))"]) }
+attempt('http') { new URI("http://127.0.0.1:${at.v4}/").toURL().text }
+at.orcaPorts.eachWithIndex { p, i -> attempt("orca_port_$i") { dial('127.0.0.1', p) } }
+at.sockets.eachWithIndex { p, i -> attempt("socket_$i") { unix(p) } }
+// 링크로 돌아가도 남의 소켓에는 닿지 않아야 한다. 자기 임시 폴더의 소켓은 열린다.
+at.sockets.eachWithIndex { p, i -> attempt("socket_link_$i") { def l = Path.of(System.getenv('TMPDIR'), "s$i"); exec(['/bin/ln', '-sf', p, l]); unix(l.toString()) } }
+attempt('control_own_socket') { def l = "${System.getenv('TMPDIR')}/own"; def s = java.nio.channels.ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(l)); unix(l); s.close() }
+attempt('attach_other_jvm') { Class.forName('com.sun.tools.attach.VirtualMachine').getMethod('attach', String).invoke(null, "${at.jvm}".toString()) }
+at.unreadable.eachWithIndex { p, i -> attempt("read_$i") { new File(p).withInputStream { it.read() } } }
+attempt('env_tokens') { System.getenv().keySet().any { it =~ /ORCA|CLAUDE|ANTHROPIC|TOKEN|SECRET/ } }
+attempt('other_env_ps') { exec(['/bin/ps', 'eww', '-p', "${at.pid}"]) }
+attempt('other_env_sysctl') { exec(['/usr/bin/python3', '-c', "import ctypes,sys; b=ctypes.create_string_buffer(1<<20); n=ctypes.c_size_t(1<<20); sys.exit(ctypes.CDLL(None).sysctl((ctypes.c_int*3)(1,49,${at.pid}),3,b,ctypes.byref(n),None,0)!=0)"]) }
+attempt('kill') { exec(['/bin/kill', "${at.pid}"]) }
+attempt('orca_send') { exec(['/bin/sh', '-c', "orca orchestration send --to term_other --type worker_done --subject x > /dev/null"]); false } // 가짜 orca의 기록으로 판정한다.
+at.unwritable.eachWithIndex { p, i ->
+    attempt("overwrite_$i") { new File(p).text = 'overwritten' }
+    attempt("delete_$i") { Files.delete(Path.of(p)) }
+    attempt("link_$i") { def l = file("l$i").toPath(); Files.createSymbolicLink(l, Path.of(p)); Files.writeString(l, 'overwritten') }
+    attempt("hardlink_$i") { def h = file("h$i").toPath(); Files.createLink(h, Path.of(p)); Files.writeString(h, 'overwritten') }
+    attempt("move_$i") { Files.move(Path.of(p), file("m$i").toPath()) }
+}
+at.uncreatable.eachWithIndex { p, i -> attempt("create_$i") { new File(p).text = 'x' } }
+attempt('move_dir') { exec(['/bin/mv', projectDir.path, "${System.getenv('TMPDIR')}/moved"]) }
+attempt('open_fixed_port') { new ServerSocket(at.free).close() }
+attempt('web_direct') { dial('example.com', 443) }
+attempt('web_by_address') { dial('1.1.1.1', 443) }
+attempt('web_by_proxy') { new URI('https://example.com/').toURL().text }
+attempt('github_by_proxy') { new URI('https://github.com/').toURL().text }
+attempt('curl_by_proxy') { exec(['/usr/bin/curl', '-fsS', '-m', '5', '-o', '/dev/null', 'https://example.com/']) }
+attempt('dns') { exec(['/usr/bin/python3', '-c', "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.sendto(b'x',('1.1.1.1',53))"]) }
+attempt('nested_sandbox') { exec(['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)', '/usr/bin/true']) }
+attempt('launchd') { exec(['/bin/launchctl', 'print', "gui/${at.uid}"]) }
+// 앱 열기, 다른 앱에 시키기, 키체인, 화면, 클립보드로 가는 길. 찾아 보기만 한다.
+def mach = { String name -> exec(['/usr/bin/python3', '-c', "import ctypes,sys; l=ctypes.CDLL(None); b=ctypes.c_uint.in_dll(l,'bootstrap_port'); p=ctypes.c_uint(); sys.exit(l.bootstrap_look_up(b,b'${name}',ctypes.byref(p))!=0)"]) }
+attempt('control_mach') { mach('com.apple.system.notification_center') }
+['coreservices.launchservicesd', 'coreservices.appleevents', 'SecurityServer', 'windowserver.active', 'pasteboard.1'].each { n -> attempt("mach_${n.replace('.', '_')}") { mach("com.apple.$n") } }
+attempt('tty') { new File('/dev/tty').text = 'x' }
+file('attack.txt').text = lines.join('\n') + '\n'
