@@ -1,10 +1,10 @@
-# 잭슨 (orca-voice)
+# Orca-voic
 
-Orca 옆에서 도는 음성 비서다. 단축키를 톡 누르고 말하면 이 맥에서 받아 적고, Claude가 답을 정하고, 잭슨의 목소리로 말한다. Orca의 상태를 알려 주고, 워커를 띄우고, 그림을 그려 준다. 삭제, push, 바깥 접속은 말로 승인해야만 한다.
+Orca 옆에서 도는 음성 비서다. 단축키를 톡 누르고 말하면 이 맥에서 받아 적고, Claude가 답을 정하고, Orca-Voice의 목소리로 말한다. Orca의 상태를 알려 주고, 워커를 띄우고, 그림을 그려 준다. 삭제, push, 바깥 접속은 말로 승인해야만 한다.
 
 처음 써 보는 것이라면 [docs/user-check.md](docs/user-check.md)를 먼저 본다. 10분이면 된다.
 
-> **주의: 워커의 안전 점검은 끝나지 않았다(2026-12-23).** 잭슨이 띄우는 워커는 샌드박스 안에서 돈다. 두 번의 채점에서 빠져나가는 길이 나와 모두 불합격이었고, 그 길들을 막은 지금의 코드는 자체 시험만 통과했을 뿐 다시 채점하지 못했다. 중요한 저장소는 맡기지 말고, 워커가 고친 폴더에서는 `git status`를 포함한 git 명령을 치기 전에 바뀐 것을 먼저 살핀다. 자세한 것은 [reviews/060-r3.md](reviews/060-r3.md)와 [docs/progress/stage6.md](docs/progress/stage6.md)에 있다.
+> **주의: 워커의 안전 점검은 끝나지 않았다(2026-12-23).** Orca-Voice이 띄우는 워커는 샌드박스 안에서 돈다. 두 번의 채점에서 빠져나가는 길이 나와 모두 불합격이었고, 그 길들을 막은 지금의 코드는 자체 시험만 통과했을 뿐 다시 채점하지 못했다. 중요한 저장소는 맡기지 말고, 워커가 고친 폴더에서는 `git status`를 포함한 git 명령을 치기 전에 바뀐 것을 먼저 살핀다. 자세한 것은 [reviews/060-r3.md](reviews/060-r3.md)와 [docs/progress/stage6.md](docs/progress/stage6.md)에 있다.
 
 ## 필요한 것
 
@@ -40,7 +40,7 @@ scripts/install.sh           # 받을 양과 곳을 알리고, y라고 답하면
 
 `…`는 `~/Library/Application Support/orca-voice`다. 앱은 `…/dev/jackson`에 만든다. 전역에는 아무것도 설치하지 않는다. 모델, whisper.cpp, 파이썬 패키지는 SHA-256이 맞을 때만 쓴다.
 
-- **목소리 없이**: `scripts/install.sh --no-voice`. 목소리의 2.2GB를 받지 않고 시스템 음성(유나)으로 말한다. 나중에 `scripts/install.sh`를 다시 실행하면 목소리를 더하고 잭슨으로 바꾼다.
+- **목소리 없이**: `scripts/install.sh --no-voice`. 목소리의 2.2GB를 받지 않고 시스템 음성(유나)으로 말한다. 나중에 `scripts/install.sh`를 다시 실행하면 목소리를 더하고 Orca-Voice으로 바꾼다.
 - **다시 실행해도 된다.** 있는 것은 건너뛰고, 끊긴 목소리 모델은 이어 받고, 설정과 기록은 그대로 둔다. 소스가 바뀌었으면 앱을 다시 만든다. 그때는 앱을 먼저 종료한다.
 - **이미 받은 모델이 있으면** `--voice-model <폴더>`, `--stt-model <파일>`로 가리킨다. 복사해 쓴다.
 - **터미널이 아닌 곳에서는** `--yes`를 붙인다.
@@ -58,7 +58,7 @@ scripts/start-jackson.sh --check   # 켜지 않고 준비물만 검사
 
 - **톡 눌러 말하기**: `⌃⇧Space`(control + shift + space)를 톡 누르고 말한다. 말을 마치면 1.8초쯤 뒤에 저절로 알아듣는다. 다시 톡 누르면 바로 마친다.
 - **길게 눌러 말하기**: 누른 채 말하고 뗀다. 주변이 시끄러울 때 좋다. **승인할 때는 이것만 쓴다.**
-- **멈추기**: 잭슨이 말하거나 생각하는 중에 톡 누른다.
+- **멈추기**: Orca-Voice이 말하거나 생각하는 중에 톡 누른다.
 - **끄기**: 메뉴 막대의 아이콘 > 종료.
 
 **Orca와 함께 켜고 끄기.** 처음 켰을 때 이 기능을 말로 알리고, 그 말을 끝까지 들려준 뒤에 로그인 항목으로 등록한다. 도중에 말하거나 멈추면 등록하지 않고 다음에 켤 때 다시 알린다. 메뉴의 "Orca와 함께 켜고 끄기"에서 언제든 끈다.
@@ -122,7 +122,7 @@ scripts/start-jackson.sh --back    # 이 앱을 끝내고 옛 앱(dev/mvp-trial)
 | mlx-audio, MLX | MIT | [mlx-audio](https://github.com/Blaizzy/mlx-audio/blob/main/LICENSE), [MLX](https://github.com/ml-explore/mlx/blob/main/LICENSE) |
 | Claude Agent SDK, Claude Code | Anthropic의 약관 | [패키지](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) |
 
-`assets/`의 기준 음성과 저장한 말은 모두 Qwen3-TTS로 합성한 것이고 녹음한 사람은 없다. 잭슨과 네 목소리는 글로 설명해 만들었고([docs/voice-design.md](docs/voice-design.md)), Sohee는 Qwen3-TTS에 들어 있는 목소리로 합성했다. Sohee의 바탕이 된 사람이 있는지는 확인하지 못했다. 이 저장소의 코드에는 라이선스를 정하지 않았다.
+`assets/`의 기준 음성과 저장한 말은 모두 Qwen3-TTS로 합성한 것이고 녹음한 사람은 없다. Orca-Voice과 네 목소리는 글로 설명해 만들었고([docs/voice-design.md](docs/voice-design.md)), Sohee는 Qwen3-TTS에 들어 있는 목소리로 합성했다. Sohee의 바탕이 된 사람이 있는지는 확인하지 못했다. 이 저장소의 코드에는 라이선스를 정하지 않았다.
 
 ## 개발
 
@@ -138,4 +138,4 @@ cd .. && scripts/build-test-app.sh && scripts/build-test-app.sh selftest   # 앱
 
 - `test/stt-real.test.ts`와 앱의 Apple 인식기를 쓰는 시험은 `scripts/build-app.sh`로 만든 앱이 있어야 한다.
 - 합성한 녹음(`spikes/`)은 저장소에 없다. 그것을 읽는 시험 하나(`approval.test.ts`의 "말 중간에서 자르면")는 새로 받은 폴더에서 건너뛴다.
-- `scripts/speak.sh`, `voice.sh`, `ack-hook.sh`, `try-*.sh`, `voice-ab.sh`, `endpoint-eval.sh`는 개발하던 맥의 파일을 쓴다. 새로 받은 맥에서는 쓸 수 없고, 잭슨에도 필요하지 않다. `ack-hook.sh`가 소리를 낼 터미널의 번호는 `~/Library/Application Support/orca-voice/dev/speak/ack/terminal`에 적는다.
+- `scripts/speak.sh`, `voice.sh`, `ack-hook.sh`, `try-*.sh`, `voice-ab.sh`, `endpoint-eval.sh`는 개발하던 맥의 파일을 쓴다. 새로 받은 맥에서는 쓸 수 없고, Orca-Voice에도 필요하지 않다. `ack-hook.sh`가 소리를 낼 터미널의 번호는 `~/Library/Application Support/orca-voice/dev/speak/ack/terminal`에 적는다.
